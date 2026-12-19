@@ -1,0 +1,2014 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Cidade Noir 1935 — Edição Aprimorada</title>
+<style>
+  :root {
+    --gold: #e0bc56;
+    --gold-dim: #9e7d24;
+    --bg: #070a12;
+    --panel: rgba(9, 13, 22, 0.84);
+    --neon-cyan: #22d3ee;
+    --neon-pink: #f43f5e;
+    --neon-amber: #f59e0b;
+    --neon-green: #10b981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: #f6ecd2;
+    font-family: 'Georgia', 'Times New Roman', serif;
+    user-select: none; touch-action: none;
+  }
+  #game-canvas { display: block; width: 100%; height: 100%; }
+
+  /* Moldura Art Déco */
+  .deco-frame {
+    border: 2px solid var(--gold);
+    box-shadow: 0 0 0 4px #080b13, 0 0 0 5px var(--gold-dim), 0 0 38px rgba(224, 188, 86, 0.28);
+    position: relative;
+    border-radius: 6px;
+  }
+  .deco-frame::before, .deco-frame::after {
+    content: ""; position: absolute; width: 16px; height: 16px; border: 2px solid var(--gold);
+    pointer-events: none;
+  }
+  .deco-frame::before { top: 7px; left: 7px; border-right: none; border-bottom: none; }
+  .deco-frame::after { bottom: 7px; right: 7px; border-left: none; border-top: none; }
+
+  /* Tela Inicial */
+  #start-screen {
+    position: fixed; inset: 0; z-index: 40;
+    background:
+      radial-gradient(circle at 50% 28%, rgba(34, 211, 238, 0.18), transparent 55%),
+      radial-gradient(circle at 20% 80%, rgba(244, 63, 94, 0.16), transparent 48%),
+      radial-gradient(circle at 82% 75%, rgba(245, 158, 11, 0.14), transparent 48%),
+      linear-gradient(180deg, rgba(5, 7, 13, 0.84) 0%, rgba(11, 16, 28, 0.88) 55%, rgba(5, 7, 13, 0.92) 100%);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+    backdrop-filter: blur(3px);
+  }
+  .title-card {
+    max-width: 580px; width: 100%; padding: 32px 26px; text-align: center;
+    background: rgba(8, 11, 19, 0.93);
+  }
+  .eyebrow {
+    font-family: 'Trebuchet MS', sans-serif; font-size: 11px; letter-spacing: 5px;
+    color: var(--gold); text-transform: uppercase; margin-bottom: 10px;
+  }
+  h1.title {
+    font-size: clamp(32px, 6vw, 54px); letter-spacing: 4px; color: #fff8e2;
+    text-shadow: 0 0 24px rgba(224, 188, 86, 0.6); margin-bottom: 6px;
+  }
+  .subtitle {
+    font-family: 'Trebuchet MS', sans-serif; font-size: 13px; letter-spacing: 3.5px;
+    color: var(--neon-cyan); margin-bottom: 20px; text-transform: uppercase;
+  }
+  .mission-box {
+    border-top: 1px solid var(--gold-dim); border-bottom: 1px solid var(--gold-dim);
+    padding: 13px 12px; margin: 14px 0 22px; font-family: 'Trebuchet MS', sans-serif;
+    font-size: 13px; line-height: 1.55; color: #e5dcc5;
+  }
+  .btn-deco {
+    background: linear-gradient(180deg, #ecc960 0%, #a8821b 100%);
+    color: #090c14; border: 1px solid #fff2c2; padding: 13px 36px;
+    font-family: 'Trebuchet MS', sans-serif; font-weight: bold; font-size: 14px;
+    letter-spacing: 3px; text-transform: uppercase; cursor: pointer;
+    border-radius: 4px;
+    box-shadow: 0 6px 22px rgba(224, 188, 86, 0.38);
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+  .btn-deco:hover { transform: translateY(-1px); filter: brightness(1.1); }
+  .btn-deco:active { transform: translateY(1px); }
+  .controls-hint {
+    margin-top: 18px; font-family: 'Trebuchet MS', sans-serif; font-size: 11px;
+    color: #b7af9a; line-height: 1.65;
+  }
+
+  /* HUD Discreto */
+  #hud {
+    position: fixed; inset: 0; pointer-events: none; z-index: 15; display: none;
+  }
+  .hud-top-left {
+    position: absolute; top: 12px; left: 12px;
+    background: var(--panel); border-left: 3px solid var(--gold);
+    border-radius: 0 6px 6px 0;
+    padding: 9px 14px; backdrop-filter: blur(5px);
+    font-family: 'Trebuchet MS', sans-serif;
+    max-width: min(330px, 62vw);
+  }
+  .hud-meta-row {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 11px; letter-spacing: 1.5px; color: var(--gold); text-transform: uppercase;
+  }
+  .hud-clock {
+    color: #fff6dc; font-weight: bold; letter-spacing: 1px;
+    background: rgba(224, 188, 86, 0.16); padding: 1px 6px; border-radius: 3px;
+  }
+  .hud-location {
+    font-size: 13px; color: var(--neon-cyan); margin-top: 3px; font-weight: bold;
+  }
+  .hud-mission-text { font-size: 13px; color: #fff6dc; margin-top: 3px; }
+  .hud-status { font-size: 11px; color: #cbd5e1; margin-top: 4px; }
+
+  .hud-top-right {
+    position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  }
+  #minimap {
+    width: 128px; height: 128px; background: rgba(7, 10, 18, 0.9);
+    border: 1.5px solid var(--gold); border-radius: 6px;
+    box-shadow: 0 0 16px rgba(0,0,0,0.65);
+    pointer-events: auto; cursor: pointer;
+  }
+  .hud-btns {
+    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; pointer-events: auto;
+  }
+  .hud-btn {
+    background: var(--panel); color: #f6ecd2; border: 1px solid var(--gold-dim);
+    border-radius: 4px; padding: 6px 9px; font-family: 'Trebuchet MS', sans-serif; font-size: 11px;
+    letter-spacing: 0.8px; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  }
+  .hud-btn:hover { border-color: var(--gold); background: rgba(20, 26, 40, 0.92); color: #fff; }
+
+  #prompt-banner {
+    position: absolute; bottom: 88px; left: 50%; transform: translateX(-50%);
+    background: rgba(8, 12, 20, 0.92); border: 1px solid var(--gold); border-radius: 6px;
+    padding: 8px 18px; font-family: 'Trebuchet MS', sans-serif; font-size: 13px;
+    letter-spacing: 1px; color: #fff6dc; display: none; white-space: nowrap;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.55);
+  }
+  .hud-keys-bar {
+    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    background: rgba(8, 11, 19, 0.72); border: 1px solid rgba(224, 188, 86, 0.35);
+    border-radius: 999px; padding: 5px 14px;
+    font-family: 'Trebuchet MS', sans-serif; font-size: 11px; color: #d6ceb8;
+    white-space: nowrap;
+  }
+  #crosshair {
+    position: absolute; top: 50%; left: 50%; width: 16px; height: 16px;
+    transform: translate(-50%, -50%); display: none;
+  }
+  #crosshair::before, #crosshair::after {
+    content: ""; position: absolute; background: rgba(255, 246, 220, 0.9);
+  }
+  #crosshair::before { left: 7px; top: 0; width: 2px; height: 16px; }
+  #crosshair::after { top: 7px; left: 0; height: 2px; width: 16px; }
+
+  /* Mapa Expandido (M / Tab) */
+  #full-map-overlay {
+    position: fixed; inset: 0; z-index: 35; display: none;
+    background: rgba(5, 7, 13, 0.84); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  .map-card {
+    max-width: 540px; width: 100%; background: rgba(9, 13, 22, 0.96);
+    padding: 20px; text-align: center;
+  }
+  #full-map-canvas {
+    width: 100%; max-width: 440px; aspect-ratio: 1 / 1;
+    border: 1.5px solid var(--gold); border-radius: 6px;
+    background: #070b14; margin: 12px auto; display: block;
+  }
+  .map-legend {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px;
+    font-family: 'Trebuchet MS', sans-serif; font-size: 11px; color: #e2d9c0;
+    margin-bottom: 14px;
+  }
+  .legend-dot {
+    display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle;
+  }
+
+  /* Controles Mobile */
+  #mobile-controls {
+    position: fixed; inset: 0; pointer-events: none; z-index: 20; display: none;
+  }
+  #joy-zone {
+    position: absolute; bottom: 20px; left: 20px; width: 118px; height: 118px;
+    border-radius: 50%; border: 2px solid rgba(224, 188, 86, 0.55);
+    background: rgba(10, 14, 22, 0.45); pointer-events: auto;
+  }
+  #joy-knob {
+    position: absolute; left: 37px; top: 37px; width: 44px; height: 44px;
+    border-radius: 50%; background: rgba(224, 188, 86, 0.8); border: 1px solid #fff0b8;
+  }
+  .touch-actions {
+    position: absolute; bottom: 20px; right: 18px; display: grid;
+    grid-template-columns: repeat(2, 56px); gap: 10px; pointer-events: auto;
+  }
+  .touch-btn {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: rgba(10, 14, 24, 0.84); border: 1.5px solid var(--gold);
+    color: #fff6dc; font-family: 'Trebuchet MS', sans-serif; font-size: 11px;
+    font-weight: bold; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+
+  /* Tela de Conclusão da Missão */
+  #complete-screen {
+    position: fixed; inset: 0; z-index: 45; display: none;
+    background: rgba(5, 7, 13, 0.86); align-items: center; justify-content: center; padding: 16px;
+    backdrop-filter: blur(4px);
+  }
+
+  @media (max-width: 680px) {
+    .hud-keys-bar { display: none; }
+    #minimap { width: 96px; height: 96px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+
+<!-- TELA INICIAL ART DÉCO -->
+<div id="start-screen">
+  <div class="title-card deco-frame">
+    <div class="eyebrow">Edição Aprimorada • 1935</div>
+    <h1 class="title">CIDADE NOIR 1935</h1>
+    <div class="subtitle">Chuva, Jazz &amp; Neon</div>
+    <div class="mission-box">
+      <strong>MISSÃO INICIAL:</strong> Encontre o Saxofonista<br/>
+      Você começa na avenida principal sob o brilho dos letreiros de neon. Siga o som do saxofone até a sacada alta, explore o salão de baile <em>DANCING OPAL ROOM</em>, o píer do transatlântico <em>THE NORTH STAR</em>, o parque com roda-gigante e dirija o conversível azul estacionado em frente ao <em>HOTEL</em>.
+    </div>
+    <button id="btn-start" class="btn-deco">Entrar na Noite</button>
+    <div class="controls-hint">
+      <strong>Desktop:</strong> WASD/Setas mover • Mouse girar (clique para travar) • <strong>C</strong> câmera (3ª / 1ª / Cinematográfica) • <strong>E</strong> entrar/sair do conversível azul • Clique/Espaço atirar • Shift correr • <strong>M / Tab</strong> mapa • <strong>N</strong> som • <strong>R</strong> sino do bonde<br/>
+      <strong>Mobile:</strong> Analógico virtual à esquerda e botões de ação à direita
+    </div>
+  </div>
+</div>
+
+<!-- HUD DISCRETO -->
+<div id="hud">
+  <div class="hud-top-left">
+    <div class="hud-meta-row">
+      <span>Noir 1935</span>
+      <span id="hud-clock" class="hud-clock">22:15</span>
+    </div>
+    <div id="hud-location" class="hud-location">Avenida Principal</div>
+    <div id="mission-text" class="hud-mission-text">Missão: Encontre o Saxofonista</div>
+    <div id="hud-status" class="hud-status">Câmera: 3ª Pessoa • A pé • Vitrines: 0</div>
+  </div>
+  <div class="hud-top-right">
+    <canvas id="minimap" width="128" height="128" title="Clique para abrir o mapa"></canvas>
+    <div class="hud-btns">
+      <button id="btn-cam" class="hud-btn">Câm (C)</button>
+      <button id="btn-map" class="hud-btn">Mapa (M)</button>
+      <button id="btn-audio" class="hud-btn">Som: ON</button>
+      <button id="btn-bell" class="hud-btn">Sino (R)</button>
+    </div>
+  </div>
+  <div id="prompt-banner"></div>
+  <div class="hud-keys-bar">WASD mover • C câmera • E carro • Clique/Espaço atirar • M mapa • R sino • N som</div>
+  <div id="crosshair"></div>
+</div>
+
+<!-- MAPA EXPANDIDO -->
+<div id="full-map-overlay">
+  <div class="map-card deco-frame">
+    <div class="eyebrow">Planta da Cidade • 1935</div>
+    <h2 style="font-size:22px; letter-spacing:3px; color:#fff6dc; margin-bottom:4px;">MAPA DE CIDADE NOIR</h2>
+    <canvas id="full-map-canvas" width="440" height="440"></canvas>
+    <div class="map-legend">
+      <span><i class="legend-dot" style="background:#fff6dc"></i>Você</span>
+      <span><i class="legend-dot" style="background:#f59e0b"></i>Saxofonista</span>
+      <span><i class="legend-dot" style="background:#3b82f6"></i>Hotel / Conversível</span>
+      <span><i class="legend-dot" style="background:#f43f5e"></i>Salão de Baile</span>
+      <span><i class="legend-dot" style="background:#10b981"></i>Cassino / Café</span>
+      <span><i class="legend-dot" style="background:#94a3b8"></i>Píer The North Star</span>
+      <span><i class="legend-dot" style="background:#22d3ee"></i>Parque / Roda-Gigante</span>
+    </div>
+    <button id="btn-close-map" class="btn-deco" style="padding:9px 26px; font-size:12px;">Fechar Mapa (M)</button>
+  </div>
+</div>
+
+<!-- CONTROLES MOBILE -->
+<div id="mobile-controls">
+  <div id="joy-zone"><div id="joy-knob"></div></div>
+  <div class="touch-actions">
+    <button id="t-fire" class="touch-btn">TIRO</button>
+    <button id="t-use" class="touch-btn">CARRO</button>
+    <button id="t-cam" class="touch-btn">CÂM</button>
+    <button id="t-map" class="touch-btn">MAPA</button>
+  </div>
+</div>
+
+<!-- TELA DE CONCLUSÃO DA MISSÃO -->
+<div id="complete-screen">
+  <div class="title-card deco-frame">
+    <div class="eyebrow">Caso Encerrado • Ato I</div>
+    <h1 class="title" style="font-size: clamp(26px, 5vw, 40px);">SAXOFONISTA ENCONTRADO</h1>
+    <div class="subtitle">A melodia ecoa sobre a chuva e o neon</div>
+    <div class="mission-box" id="complete-stats">
+      Você subiu até a sacada iluminada e encontrou o saxofonista tocando sobre a avenida Art Déco. A cidade está liberada para exploração livre e o conversível azul aguarda em frente ao Hotel.
+    </div>
+    <button id="btn-continue" class="btn-deco">Explorar Livremente</button>
+  </div>
+</div>
+
+<!-- THREE.JS r128 VIA CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/*
+ ============================================================================
+ CIDADE NOIR 1935 — EDIÇÃO APRIMORADA (THREE.JS r128)
+ ============================================================================
+ LISTA COMPLETA DE CONTROLES:
+ - W / A / S / D ou Setas   : Mover o protagonista ou dirigir o conversível azul
+ - Mouse (Pointer Lock)     : Girar a câmera (clique na tela para travar)
+ - Shift                    : Correr (a pé)
+ - C                        : Alternar câmera (3ª pessoa / 1ª pessoa / Cinematográfica)
+                              * Em 1ª pessoa a pé: mostra mãos e pistola ornamentada
+                              * Em 1ª pessoa no carro: mostra painel de madeira, volante e velocímetro
+ - E                        : Entrar / sair do conversível azul (estacionado em frente ao HOTEL)
+ - Clique esquerdo / Espaço : Disparar pistola ornamentada (quebra vitrines com estilhaços)
+ - M ou Tab                 : Abrir / fechar o Mapa da Cidade
+ - R                        : Tocar o sino do bonde elétrico manualmente
+ - N                        : Ligar / desligar o áudio procedural (Jazz Noir + SFX)
+ - Mobile                   : Analógico virtual (esquerda) + botões TIRO / CARRO / CÂM / MAPA
+
+ SISTEMAS IMPLEMENTADOS:
+ 1. Nascimento na Avenida Principal (calçada sul olhando para o Norte -Z) com
+    visão imediata dos neons, asfalto molhado, bonde e trânsito circulando.
+ 2. Iluminação noturna cinematográfica e legível (HemisphereLight, AmbientLight,
+    DirectionalLight lunar, postes Art Déco com halos e luzes pontuais nos neons).
+ 3. 6 quarteirões Art Déco com texturas procedurais em Canvas repletas de janelas
+    acesas, marquises, sacadas e 9 letreiros de neon de época.
+ 4. Rua molhada com asfalto especular, poças, reflexos alongados coloridos dos
+    neons/postes, chuva contínua em THREE.LineSegments, respingos e relâmpagos.
+ 5. Personagens humanos low-poly articulados (buildHumanoid) com animação de
+    braços e pernas para protagonista, pedestres (com guarda-chuva e abrigo sob
+    marquises na chuva forte), casal da valsa e saxofonista.
+ 6. Trânsito ativo desde o segundo 0 (6 carros de época com faróis e cones de luz),
+    bonde elétrico com sino automático por proximidade e conversível azul dirigível
+    com câmera interna (painel de madeira, volante giratório e velocímetro).
+ 7. Vitrines quebráveis (por tiro ou colisão do carro), Salão de Baile visitável
+    (DANCING OPAL ROOM), Píer com o transatlântico THE NORTH STAR, Parque com
+    Roda-Gigante iluminada, áudio Web Audio API completo e missão inicial com
+    tomada panorâmica na sacada do saxofonista.
+ ============================================================================
+*/
+
+(function () {
+  const canvas = document.getElementById('game-canvas');
+  const minimap = document.getElementById('minimap');
+  const mctx = minimap.getContext('2d');
+  const fullMapCanvas = document.getElementById('full-map-canvas');
+  const fmctx = fullMapCanvas.getContext('2d');
+
+  const startScreen = document.getElementById('start-screen');
+  const completeScreen = document.getElementById('complete-screen');
+  const fullMapOverlay = document.getElementById('full-map-overlay');
+  const hud = document.getElementById('hud');
+  const hudClock = document.getElementById('hud-clock');
+  const hudLocation = document.getElementById('hud-location');
+  const hudStatus = document.getElementById('hud-status');
+  const missionText = document.getElementById('mission-text');
+  const promptBanner = document.getElementById('prompt-banner');
+  const crosshair = document.getElementById('crosshair');
+  const mobileControls = document.getElementById('mobile-controls');
+
+  const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+  // --- RENDERER & CENA ---
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.28;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b1224);
+  scene.fog = new THREE.FogExp2(0x0b1122, 0.0048);
+
+  const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 320);
+
+  // --- ILUMINAÇÃO NOTURNA LEGÍVEL E CINEMATOGRÁFICA ---
+  const hemiLight = new THREE.HemisphereLight(0x5a7cc4, 0x1e2230, 1.35);
+  scene.add(hemiLight);
+
+  const ambientLight = new THREE.AmbientLight(0x2a3858, 0.7);
+  scene.add(ambientLight);
+
+  const moonLight = new THREE.DirectionalLight(0xa5c8ff, 0.9);
+  moonLight.position.set(45, 95, 35);
+  scene.add(moonLight);
+
+  // Luz de relâmpago (ativada ocasionalmente)
+  const lightningLight = new THREE.DirectionalLight(0xdbeafe, 0);
+  lightningLight.position.set(-40, 120, -30);
+  scene.add(lightningLight);
+
+  // --- TEXTURAS PROCEDURAIS EM CANVAS ---
+  function createWetAsphaltTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#151923';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2400; i++) {
+      const v = 18 + Math.floor(Math.random() * 24);
+      ctx.fillStyle = `rgb(${v},${v + 2},${v + 7})`;
+      ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+    // Manchas úmidas mais escuras e reflexivas
+    for (let i = 0; i < 18; i++) {
+      const g = ctx.createRadialGradient(
+        Math.random() * 256, Math.random() * 256, 4,
+        Math.random() * 256, Math.random() * 256, 36
+      );
+      g.addColorStop(0, 'rgba(8, 16, 32, 0.45)');
+      g.addColorStop(1, 'rgba(8, 16, 32, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(22, 22);
+    return tex;
+  }
+
+  function createArtDecoFacadeTexture(baseHex, accentHex) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, 256, 512);
+
+    // Molduras verticais Art Déco
+    ctx.fillStyle = accentHex;
+    for (let x = 0; x < 256; x += 64) {
+      ctx.fillRect(x, 0, 8, 512);
+    }
+    // Frisos horizontais
+    ctx.fillStyle = 'rgba(224, 188, 86, 0.25)';
+    for (let y = 0; y < 512; y += 64) {
+      ctx.fillRect(0, y, 256, 4);
+    }
+
+    // Janelas acesas (dourado, âmbar, branco quente)
+    const litColors = ['#fde68a', '#fcd34d', '#fff3c4', '#fbbf24'];
+    for (let row = 0; row < 10; row++) {
+      for (let col = 0; col < 4; col++) {
+        const wx = 16 + col * 64;
+        const wy = 20 + row * 48;
+        const isLit = Math.random() > 0.22;
+        ctx.fillStyle = isLit ? litColors[Math.floor(Math.random() * litColors.length)] : '#111827';
+        ctx.fillRect(wx, wy, 36, 30);
+        // Moldura interna da janela
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(wx, wy, 36, 30);
+        ctx.beginPath();
+        ctx.moveTo(wx + 18, wy); ctx.lineTo(wx + 18, wy + 30);
+        ctx.moveTo(wx, wy + 15); ctx.lineTo(wx + 36, wy + 15);
+        ctx.stroke();
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  function createNeonSignTexture(text, colorHex, subText) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#070910';
+    ctx.fillRect(0, 0, 512, 128);
+
+    // Moldura dupla Art Déco brilhante
+    ctx.strokeStyle = colorHex;
+    ctx.lineWidth = 6;
+    ctx.shadowColor = colorHex;
+    ctx.shadowBlur = 18;
+    ctx.strokeRect(8, 8, 496, 112);
+
+    ctx.lineWidth = 2;
+    ctx.strokeRect(18, 18, 476, 92);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 42px Georgia';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 256, subText ? 54 : 66);
+
+    if (subText) {
+      ctx.fillStyle = colorHex;
+      ctx.font = 'bold 20px Trebuchet MS';
+      ctx.fillText(subText, 256, 94);
+    }
+    return new THREE.CanvasTexture(c);
+  }
+
+  function createGlowHaloTexture(colorHex) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+    g.addColorStop(0, colorHex);
+    g.addColorStop(0.4, colorHex + '66');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  }
+
+  // --- ÁUDIO PROCEDURAL (WEB AUDIO API) ---
+  let audioCtx = null;
+  let audioEnabled = true;
+  let masterGain = null;
+  let rainGain = null;
+  let engineOsc = null;
+  let engineGain = null;
+  let beatStep = 0;
+  let lastStepTime = 0;
+
+  function initAudio() {
+    if (audioCtx) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = audioEnabled ? 1.0 : 0.0;
+    masterGain.connect(audioCtx.destination);
+
+    // Som contínuo de chuva
+    const bufLen = audioCtx.sampleRate * 2;
+    const buf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * 0.25;
+    const rainSrc = audioCtx.createBufferSource();
+    rainSrc.buffer = buf; rainSrc.loop = true;
+    const rainFilter = audioCtx.createBiquadFilter();
+    rainFilter.type = 'bandpass'; rainFilter.frequency.value = 1500; rainFilter.Q.value = 0.65;
+    rainGain = audioCtx.createGain();
+    rainGain.gain.value = 0.06;
+    rainSrc.connect(rainFilter); rainFilter.connect(rainGain); rainGain.connect(masterGain);
+    rainSrc.start();
+
+    // Motor do conversível
+    engineOsc = audioCtx.createOscillator();
+    engineOsc.type = 'sawtooth';
+    engineOsc.frequency.value = 55;
+    const engFilter = audioCtx.createBiquadFilter();
+    engFilter.type = 'lowpass'; engFilter.frequency.value = 180;
+    engineGain = audioCtx.createGain();
+    engineGain.gain.value = 0.0;
+    engineOsc.connect(engFilter); engFilter.connect(engineGain); engineGain.connect(masterGain);
+    engineOsc.start();
+
+    startJazzLoop();
+  }
+
+  function playTone(freq, dur, type, vol, detune) {
+    if (!audioCtx || !audioEnabled || !masterGain) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type || 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    if (detune) osc.detune.setValueAtTime(detune, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol || 0.05), now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(gain); gain.connect(masterGain);
+    osc.start(now); osc.stop(now + dur + 0.03);
+  }
+
+  function startJazzLoop() {
+    const bassNotes = [73.42, 87.31, 98.0, 103.83, 110.0, 98.0, 82.41, 65.41];
+    const chords = [
+      [293.66, 349.23, 440.0, 523.25],
+      [246.94, 293.66, 349.23, 440.0],
+      [220.0, 261.63, 329.63, 392.0],
+      [220.0, 277.18, 329.63, 415.3]
+    ];
+    const saxMelody = [587.33, 523.25, 440.0, 493.88, 587.33, 659.25, 523.25, 440.0];
+
+    setInterval(() => {
+      if (!audioCtx || !audioEnabled) return;
+      const activePos = inCar ? convertible.position : player.position;
+      const distSax = activePos.distanceTo(saxPos);
+      const distBall = activePos.distanceTo(ballroomPos);
+      const saxBoost = Math.max(0, 1 - distSax / 48);
+      const ballBoost = Math.max(0, 1 - distBall / 36);
+
+      // Contrabaixo
+      const b = bassNotes[beatStep % bassNotes.length];
+      playTone(b, 0.44, 'triangle', 0.065 + ballBoost * 0.04);
+
+      // Piano
+      if (beatStep % 2 === 0) {
+        const ch = chords[(beatStep >> 1) % chords.length];
+        ch.forEach(f => playTone(f, 0.85, 'sine', 0.016 + ballBoost * 0.02));
+      }
+
+      // Saxofone (mais alto conforme se aproxima do saxofonista)
+      if (beatStep % 2 === 1) {
+        const sn = saxMelody[beatStep % saxMelody.length];
+        playTone(sn, 0.52, 'sawtooth', 0.012 + saxBoost * 0.055, 4);
+      }
+      beatStep++;
+    }, 500);
+  }
+
+  function sfxStep() {
+    if (!audioCtx || !audioEnabled) return;
+    playTone(190 + Math.random() * 60, 0.05, 'triangle', 0.025);
+  }
+  function sfxGunshot() {
+    if (!audioCtx || !audioEnabled) return;
+    playTone(150, 0.11, 'sawtooth', 0.16);
+    playTone(70, 0.17, 'square', 0.11);
+  }
+  function sfxGlassBreak() {
+    if (!audioCtx || !audioEnabled) return;
+    [1900, 2500, 3300, 4400, 5100].forEach((f, i) => {
+      setTimeout(() => playTone(f + Math.random() * 500, 0.13, 'triangle', 0.055), i * 20);
+    });
+  }
+  function sfxTramBell() {
+    if (!audioCtx || !audioEnabled) return;
+    playTone(880, 0.42, 'sine', 0.09);
+    setTimeout(() => playTone(1760, 0.3, 'sine', 0.045), 35);
+    setTimeout(() => playTone(880, 0.42, 'sine', 0.08), 240);
+  }
+  function sfxThunder() {
+    if (!audioCtx || !audioEnabled) return;
+    playTone(52, 1.4, 'sawtooth', 0.12);
+    setTimeout(() => playTone(42, 1.2, 'triangle', 0.1), 180);
+  }
+
+  // --- CHÃO, ASFALTO MOLHADO, CALÇADAS E ÁGUA ---
+  const roadMat = new THREE.MeshStandardMaterial({
+    map: createWetAsphaltTexture(),
+    color: 0x1b2130,
+    roughness: 0.12,
+    metalness: 0.65
+  });
+  const walkMat = new THREE.MeshStandardMaterial({ color: 0x2b3140, roughness: 0.42, metalness: 0.3 });
+  const puddleMat = new THREE.MeshStandardMaterial({
+    color: 0x0b1a30, roughness: 0.03, metalness: 0.96, transparent: true, opacity: 0.8
+  });
+
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), roadMat);
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+
+  // Faixas amarelas da avenida principal
+  const dashMat = new THREE.MeshBasicMaterial({ color: 0xeab308, transparent: true, opacity: 0.65 });
+  for (let x = -48; x <= 48; x += 6) {
+    const dash = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.22), dashMat);
+    dash.rotation.x = -Math.PI / 2;
+    dash.position.set(x, 0.02, 0);
+    scene.add(dash);
+  }
+
+  // Trilhos do bonde na avenida principal
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 });
+  [-6.8, -5.4].forEach(rz => {
+    const track = new THREE.Mesh(new THREE.BoxGeometry(108, 0.05, 0.1), railMat);
+    track.position.set(0, 0.025, rz);
+    scene.add(track);
+  });
+
+  // Água a leste (para o píer e o transatlântico)
+  const water = new THREE.Mesh(
+    new THREE.PlaneGeometry(130, 260),
+    new THREE.MeshStandardMaterial({ color: 0x081a30, roughness: 0.08, metalness: 0.92 })
+  );
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(112, -0.14, 0);
+  scene.add(water);
+
+  // Poças reflexivas na avenida
+  const neonReflectionStrips = [];
+  for (let i = 0; i < 20; i++) {
+    const px = (Math.random() - 0.5) * 76;
+    const pz = (Math.random() - 0.5) * 18;
+    const puddle = new THREE.Mesh(new THREE.CircleGeometry(1.4 + Math.random() * 2.0, 14), puddleMat);
+    puddle.rotation.x = -Math.PI / 2;
+    puddle.position.set(px, 0.02, pz);
+    scene.add(puddle);
+  }
+
+  function addStreetReflection(x, z, colorHex, width, length) {
+    const mat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.24,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(width, length), mat);
+    strip.rotation.x = -Math.PI / 2;
+    strip.position.set(x, 0.03, z);
+    scene.add(strip);
+    neonReflectionStrips.push({ mesh: strip, baseOpacity: 0.24, phase: Math.random() * Math.PI * 2 });
+  }
+
+  // --- CONSTRUTOR DE PERSONAGENS HUMANOS LOW-POLY ARTICULADOS ---
+  function buildHumanoid(opts) {
+    const g = new THREE.Group();
+    const coatCol = opts.coatColor || 0x262d3d;
+    const pantsCol = opts.pantsColor || 0x161a24;
+    const skinCol = opts.skinColor || 0xe7bc98;
+    const hatCol = opts.hatColor || 0x12151e;
+    const isDress = !!opts.isDress;
+
+    const coatMat = new THREE.MeshStandardMaterial({ color: coatCol, roughness: 0.72, metalness: 0.12 });
+    const pantsMat = new THREE.MeshStandardMaterial({ color: pantsCol, roughness: 0.8 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: skinCol, roughness: 0.6 });
+    const shoeMat = new THREE.MeshStandardMaterial({ color: 0x0d0f14, roughness: 0.4, metalness: 0.3 });
+    const hatMat = new THREE.MeshStandardMaterial({ color: hatCol, roughness: 0.65 });
+
+    // Tronco / Casaco / Vestido
+    const torso = new THREE.Group();
+    torso.position.y = 1.05;
+    if (isDress) {
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.24), coatMat);
+      upper.position.y = 0.22;
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.38, 0.68, 10), coatMat);
+      skirt.position.y = -0.26;
+      torso.add(upper, skirt);
+    } else {
+      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.58, 0.28), coatMat);
+      chest.position.y = 0.24;
+      // Abas do sobretudo
+      const coatTail = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.42, 0.30), coatMat);
+      coatTail.position.y = -0.18;
+      // Gola / gravata
+      const collar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.30), new THREE.MeshStandardMaterial({ color: 0xf1f5f9 }));
+      collar.position.set(0, 0.48, 0.01);
+      torso.add(chest, coatTail, collar);
+    }
+    g.add(torso);
+
+    // Pescoço e Cabeça
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.12, 8), skinMat);
+    neck.position.y = 1.58;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.30, 0.28), skinMat);
+    head.position.y = 1.76;
+    g.add(neck, head);
+
+    // Chapéu (Fedora detalhado ou Cloche)
+    if (opts.hatType !== 'none') {
+      const brim = new THREE.Mesh(
+        new THREE.CylinderGeometry(opts.hatType === 'cloche' ? 0.24 : 0.34, opts.hatType === 'cloche' ? 0.26 : 0.36, 0.04, 14),
+        hatMat
+      );
+      brim.position.y = 1.91;
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.21, 0.18, 12), hatMat);
+      crown.position.y = 2.01;
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.04, 12), new THREE.MeshStandardMaterial({ color: opts.hatBand || 0xd4af37 }));
+      band.position.y = 1.95;
+      g.add(brim, crown, band);
+    }
+
+    // Braços articulados nos ombros
+    const leftArm = new THREE.Group();
+    leftArm.position.set(-0.31, 1.48, 0);
+    const lUpper = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.56, 0.15), coatMat);
+    lUpper.position.y = -0.25;
+    const lHand = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.12, 0.11), skinMat);
+    lHand.position.y = -0.56;
+    leftArm.add(lUpper, lHand);
+
+    const rightArm = new THREE.Group();
+    rightArm.position.set(0.31, 1.48, 0);
+    const rUpper = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.56, 0.15), coatMat);
+    rUpper.position.y = -0.25;
+    const rHand = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.12, 0.11), skinMat);
+    rHand.position.y = -0.56;
+    rightArm.add(rUpper, rHand);
+
+    // Guarda-chuva opcional na mão direita
+    if (opts.umbrella) {
+      const umb = new THREE.Group();
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.15, 6), new THREE.MeshStandardMaterial({ color: 0x3b2a1a }));
+      pole.position.y = 0.45;
+      const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.68, 0.28, 10), new THREE.MeshStandardMaterial({ color: opts.umbrellaColor || 0x111827, roughness: 0.45 }));
+      canopy.position.y = 1.02;
+      umb.add(pole, canopy);
+      umb.position.set(0, -0.42, 0.08);
+      rightArm.add(umb);
+    }
+
+    g.add(leftArm, rightArm);
+
+    // Pernas articuladas nos quadris com sapatos
+    const leftLeg = new THREE.Group();
+    leftLeg.position.set(-0.13, 0.82, 0);
+    const lLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.18), pantsMat);
+    lLegMesh.position.y = -0.36;
+    const lShoe = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.11, 0.27), shoeMat);
+    lShoe.position.set(0, -0.76, 0.04);
+    leftLeg.add(lLegMesh, lShoe);
+
+    const rightLeg = new THREE.Group();
+    rightLeg.position.set(0.13, 0.82, 0);
+    const rLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.18), pantsMat);
+    rLegMesh.position.y = -0.36;
+    const rShoe = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.11, 0.27), shoeMat);
+    rShoe.position.set(0, -0.76, 0.04);
+    rightLeg.add(rLegMesh, rShoe);
+
+    g.add(leftLeg, rightLeg);
+
+    g.userData.rig = { torso, leftArm, rightArm, leftLeg, rightLeg, walkPhase: Math.random() * 6 };
+    return g;
+  }
+
+  function animateHumanoid(human, speed, dt) {
+    const rig = human.userData.rig;
+    if (!rig) return;
+    if (speed > 0.01) {
+      rig.walkPhase += dt * (4.5 + speed * 26);
+      const swing = Math.sin(rig.walkPhase) * Math.min(0.75, 0.35 + speed * 2.2);
+      rig.leftLeg.rotation.x = swing;
+      rig.rightLeg.rotation.x = -swing;
+      rig.leftArm.rotation.x = -swing * 0.8;
+      rig.rightArm.rotation.x = swing * 0.8;
+      rig.torso.position.y = 1.05 + Math.abs(Math.sin(rig.walkPhase)) * 0.04;
+    } else {
+      rig.leftLeg.rotation.x *= 0.82;
+      rig.rightLeg.rotation.x *= 0.82;
+      rig.leftArm.rotation.x *= 0.82;
+      rig.rightArm.rotation.x *= 0.82;
+      rig.torso.position.y = 1.05;
+    }
+  }
+
+  // --- 6 QUARTEIRÕES ART DÉCO + 9 LETREIROS DE NEON ---
+  const shopWindows = [];
+  const glassMatIntact = new THREE.MeshStandardMaterial({
+    color: 0x7dd3fc, emissive: 0x1e40af, emissiveIntensity: 0.45,
+    roughness: 0.08, metalness: 0.75, transparent: true, opacity: 0.62
+  });
+
+  function addNeonSign(x, y, z, rotY, text, colorHex, subText, addLight) {
+    const tex = createNeonSignTexture(text, colorHex, subText);
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(8.8, 2.2),
+      new THREE.MeshBasicMaterial({ map: tex })
+    );
+    sign.position.set(x, y, z);
+    sign.rotation.y = rotY;
+    scene.add(sign);
+
+    // Halo aditivo atrás do letreiro
+    const halo = new THREE.Mesh(
+      new THREE.PlaneGeometry(13.5, 5.2),
+      new THREE.MeshBasicMaterial({
+        map: createGlowHaloTexture(colorHex),
+        transparent: true,
+        opacity: 0.55,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    halo.position.set(x, y, z + (rotY === 0 ? -0.12 : 0.12));
+    halo.rotation.y = rotY;
+    scene.add(halo);
+
+    if (addLight) {
+      const colInt = parseInt(colorHex.replace('#', ''), 16);
+      const pl = new THREE.PointLight(colInt, 2.4, 28);
+      pl.position.set(x, y - 0.5, z + (rotY === 0 ? 2.6 : -2.6));
+      scene.add(pl);
+      // Reflexo colorido na rua molhada
+      addStreetReflection(x, z > 0 ? 7.2 : -7.2, colInt, 5.2, 9.5);
+    }
+  }
+
+  function createArtDecoBuilding(cfg) {
+    const facadeTex = createArtDecoFacadeTexture(cfg.baseHex, cfg.accentHex);
+    const bMat = new THREE.MeshStandardMaterial({
+      map: facadeTex,
+      roughness: 0.58,
+      metalness: 0.25
+    });
+
+    const base = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, cfg.h, cfg.d), bMat);
+    base.position.set(cfg.x, cfg.h / 2, cfg.z);
+    scene.add(base);
+
+    // Topo escalonado Art Déco + pináculo dourado
+    const tier = new THREE.Mesh(
+      new THREE.BoxGeometry(cfg.w * 0.72, 3.6, cfg.d * 0.72),
+      new THREE.MeshStandardMaterial({ color: 0x1d2436, roughness: 0.55 })
+    );
+    tier.position.set(cfg.x, cfg.h + 1.8, cfg.z);
+    scene.add(tier);
+
+    const spire = new THREE.Mesh(
+      new THREE.ConeGeometry(1.1, 6.2, 4),
+      new THREE.MeshStandardMaterial({ color: 0xe0bc56, metalness: 0.85, roughness: 0.22 })
+    );
+    spire.position.set(cfg.x, cfg.h + 6.6, cfg.z);
+    scene.add(spire);
+
+    const faceSide = cfg.z < 0 ? 1 : -1;
+    const frontZ = cfg.z + faceSide * (cfg.d / 2);
+
+    // Marquise Art Déco (abrigo de chuva para pedestres)
+    const marquee = new THREE.Mesh(
+      new THREE.BoxGeometry(cfg.w * 0.85, 0.45, 3.0),
+      new THREE.MeshStandardMaterial({ color: 0x171d2c, metalness: 0.55, roughness: 0.35 })
+    );
+    marquee.position.set(cfg.x, 3.9, frontZ + faceSide * 1.45);
+    scene.add(marquee);
+
+    // Friso neon na marquise
+    const neonTrim = new THREE.Mesh(
+      new THREE.BoxGeometry(cfg.w * 0.86, 0.16, 0.16),
+      new THREE.MeshBasicMaterial({ color: cfg.neonHex })
+    );
+    neonTrim.position.set(cfg.x, 3.9, frontZ + faceSide * 2.95);
+    scene.add(neonTrim);
+
+    // Vitrine iluminada quebrável
+    const shopBack = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.6, 2.8),
+      new THREE.MeshBasicMaterial({ color: 0xfde68a })
+    );
+    shopBack.position.set(cfg.x, 1.65, frontZ + faceSide * 0.04);
+    if (faceSide < 0) shopBack.rotation.y = Math.PI;
+    scene.add(shopBack);
+
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(5.8, 3.0, 0.18), glassMatIntact.clone());
+    glass.position.set(cfg.x, 1.65, frontZ + faceSide * 0.16);
+    glass.userData = { broken: false };
+    scene.add(glass);
+    shopWindows.push(glass);
+
+    // Letreiro principal do prédio
+    addNeonSign(
+      cfg.x, 6.2, frontZ + faceSide * 0.35,
+      faceSide > 0 ? 0 : Math.PI,
+      cfg.sign1, cfg.neonHex, cfg.sub1, true
+    );
+    // Letreiro secundário mais alto
+    if (cfg.sign2) {
+      addNeonSign(
+        cfg.x, 12.4, frontZ + faceSide * 0.35,
+        faceSide > 0 ? 0 : Math.PI,
+        cfg.sign2, cfg.neonHex2 || '#e0bc56', '', false
+      );
+    }
+  }
+
+  // Salão de Baile Visitável (DANCING OPAL ROOM)
+  const ballroomPos = new THREE.Vector3(28, 0, 22);
+  const waltzGroup = new THREE.Group();
+  let waltzLead = null;
+  let waltzFollow = null;
+
+  function createBallroom(x, z) {
+    const floor = new THREE.Mesh(
+      new THREE.BoxGeometry(17, 0.3, 15),
+      new THREE.MeshStandardMaterial({ color: 0x3b1f3b, roughness: 0.2, metalness: 0.55 })
+    );
+    floor.position.set(x, 0.26, z);
+    scene.add(floor);
+
+    // Colunas douradas Art Déco (entrada aberta para a avenida)
+    const colGeo = new THREE.CylinderGeometry(0.42, 0.48, 8, 10);
+    const colMat = new THREE.MeshStandardMaterial({ color: 0xe0bc56, metalness: 0.85, roughness: 0.25 });
+    [[-7.5, -6.5], [7.5, -6.5], [-7.5, 6.5], [7.5, 6.5], [-7.5, 0], [7.5, 0]].forEach(([dx, dz]) => {
+      const col = new THREE.Mesh(colGeo, colMat);
+      col.position.set(x + dx, 4.2, z + dz);
+      scene.add(col);
+    });
+
+    const roof = new THREE.Mesh(
+      new THREE.BoxGeometry(18, 0.8, 16),
+      new THREE.MeshStandardMaterial({ color: 0x181624, roughness: 0.6 })
+    );
+    roof.position.set(x, 8.4, z);
+    scene.add(roof);
+
+    // Lustre de cristal brilhante
+    const chandelier = new THREE.Group();
+    chandelier.position.set(x, 6.8, z);
+    const ring1 = new THREE.Mesh(
+      new THREE.TorusGeometry(1.6, 0.08, 8, 20),
+      new THREE.MeshBasicMaterial({ color: 0xfff3c4 })
+    );
+    ring1.rotation.x = Math.PI / 2;
+    const core = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.55, 0),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a })
+    );
+    chandelier.add(ring1, core);
+    scene.add(chandelier);
+
+    const bLight = new THREE.PointLight(0xffcb77, 2.8, 26);
+    bLight.position.set(x, 6.2, z);
+    scene.add(bLight);
+
+    addNeonSign(x, 9.8, z - 8.1, Math.PI, 'DANCING OPAL ROOM', '#f43f5e', 'SALÃO DE BAILE', true);
+
+    // Casal articulado dançando valsa
+    waltzGroup.position.set(x, 0.42, z);
+    waltzLead = buildHumanoid({ coatColor: 0x111827, pantsColor: 0x0b0f19, hatType: 'none' });
+    waltzLead.position.set(-0.34, 0, 0);
+    waltzLead.rotation.y = Math.PI / 2;
+    waltzLead.userData.rig.leftArm.rotation.x = -0.8;
+    waltzLead.userData.rig.rightArm.rotation.x = -0.8;
+
+    waltzFollow = buildHumanoid({ coatColor: 0xe11d48, isDress: true, hatType: 'none' });
+    waltzFollow.position.set(0.34, 0, 0);
+    waltzFollow.rotation.y = -Math.PI / 2;
+    waltzFollow.userData.rig.leftArm.rotation.x = -0.8;
+    waltzFollow.userData.rig.rightArm.rotation.x = -0.8;
+
+    waltzGroup.add(waltzLead, waltzFollow);
+    scene.add(waltzGroup);
+  }
+
+  const blockDefs = [
+    { x: -28, z: -22, w: 18, d: 16, h: 25, baseHex: '#1b2234', accentHex: '#28334c', neonHex: '#22d3ee', neonHex2: '#f59e0b', sign1: 'STARLIGHT', sub1: 'THEATER', sign2: 'ATLAS' },
+    { x: 0,   z: -22, w: 18, d: 16, h: 30, baseHex: '#1e2336', accentHex: '#2d3652', neonHex: '#f59e0b', neonHex2: '#f43f5e', sign1: 'LATE SHOW', sub1: 'JAZZ CLUB', sign2: 'MONARCH', sax: true },
+    { x: 28,  z: -22, w: 18, d: 16, h: 24, baseHex: '#192232', accentHex: '#243248', neonHex: '#10b981', neonHex2: '#22d3ee', sign1: 'CASINO ROYALE', sub1: 'OPEN 24H', sign2: 'GREY LOUNGE' },
+    { x: -28, z: 22,  w: 18, d: 16, h: 22, baseHex: '#1c2434', accentHex: '#2b354b', neonHex: '#38bdf8', sign1: 'HOTEL', sub1: 'GRAND PALACE' },
+    { x: 0,   z: 22,  w: 18, d: 16, h: 21, baseHex: '#202232', accentHex: '#30334a', neonHex: '#f59e0b', sign1: 'CAFE', sub1: 'NOIR ESPRESSO' },
+    { x: 28,  z: 22,  w: 18, d: 16, h: 10, ballroom: true }
+  ];
+
+  blockDefs.forEach(b => {
+    const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(b.w + 5.5, 0.24, b.d + 5.5), walkMat);
+    sidewalk.position.set(b.x, 0.12, b.z);
+    scene.add(sidewalk);
+    if (b.ballroom) createBallroom(b.x, b.z);
+    else createArtDecoBuilding(b);
+  });
+
+  // --- POSTES DE LUZ ART DÉCO AO LONGO DA AVENIDA ---
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.3 });
+  const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+  const lampHaloTex = createGlowHaloTexture('#fde68a');
+  const lampXs = [-34, -14, 14, 34];
+
+  lampXs.forEach((lx, idx) => {
+    [-11.2, 11.2].forEach(lz => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 5.8, 8), poleMat);
+      pole.position.set(lx, 2.9, lz);
+      scene.add(pole);
+
+      const globe = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), bulbMat);
+      globe.position.set(lx, 5.95, lz);
+      scene.add(globe);
+
+      const halo = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.8, 3.8),
+        new THREE.MeshBasicMaterial({ map: lampHaloTex, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      halo.position.set(lx, 5.95, lz);
+      scene.add(halo);
+
+      // Luz pontual alternada para ótimo desempenho no celular
+      if (idx % 2 === 0 || lz < 0) {
+        const pl = new THREE.PointLight(0xffd27d, 1.5, 22);
+        pl.position.set(lx, 5.6, lz);
+        scene.add(pl);
+      }
+      addStreetReflection(lx, lz * 0.72, 0xfde68a, 2.2, 5.2);
+    });
+  });
+
+  // --- FUMAÇA SAINDO DE BUEIROS ---
+  const steamParticles = [];
+  const steamGeo = new THREE.SphereGeometry(0.45, 7, 7);
+  const steamMat = new THREE.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.2 });
+  const sewerPositions = [[-16, -3], [16, 4], [-4, -8]];
+  sewerPositions.forEach(([sx, sz]) => {
+    for (let i = 0; i < 4; i++) {
+      const m = new THREE.Mesh(steamGeo, steamMat);
+      m.position.set(sx + (Math.random() - 0.5) * 0.6, 0.3 + i * 0.9, sz + (Math.random() - 0.5) * 0.6);
+      scene.add(m);
+      steamParticles.push({ mesh: m, baseX: sx, baseZ: sz, speed: 0.02 + Math.random() * 0.015 });
+    }
+  });
+
+  // --- SAXOFONISTA ARTICULADO NA SACADA ALTA (MISSÃO INICIAL) ---
+  const saxPos = new THREE.Vector3(0, 8.8, -11.4);
+  const balcony = new THREE.Mesh(
+    new THREE.BoxGeometry(7.2, 0.5, 3.4),
+    new THREE.MeshStandardMaterial({ color: 0x262e40, metalness: 0.5, roughness: 0.4 })
+  );
+  balcony.position.set(saxPos.x, saxPos.y - 0.25, saxPos.z - 0.3);
+  scene.add(balcony);
+
+  const rail = new THREE.Mesh(
+    new THREE.BoxGeometry(7.2, 1.0, 0.16),
+    new THREE.MeshStandardMaterial({ color: 0xe0bc56, metalness: 0.85, roughness: 0.25 })
+  );
+  rail.position.set(saxPos.x, saxPos.y + 0.5, saxPos.z + 1.3);
+  scene.add(rail);
+
+  const saxMan = buildHumanoid({ coatColor: 0x1e293b, pantsColor: 0x0f172a, hatColor: 0x111318, hatBand: 0xf59e0b });
+  saxMan.position.set(saxPos.x, saxPos.y, saxPos.z + 0.15);
+  saxMan.userData.rig.leftArm.rotation.x = -0.85;
+  saxMan.userData.rig.rightArm.rotation.x = -0.85;
+
+  // Saxofone dourado
+  const saxHorn = new THREE.Mesh(
+    new THREE.TorusGeometry(0.22, 0.06, 8, 12, Math.PI * 1.45),
+    new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.95, roughness: 0.18 })
+  );
+  saxHorn.position.set(0.12, 1.38, 0.34);
+  saxMan.add(saxHorn);
+  scene.add(saxMan);
+
+  const saxLight = new THREE.PointLight(0xf59e0b, 3.2, 32);
+  saxLight.position.set(saxPos.x, saxPos.y + 3.2, saxPos.z + 2.0);
+  scene.add(saxLight);
+
+  // Rampa iluminada para subir à sacada do saxofonista
+  const ramp = new THREE.Mesh(
+    new THREE.BoxGeometry(2.8, 0.32, 14.5),
+    new THREE.MeshStandardMaterial({ color: 0x3f3321, metalness: 0.45, roughness: 0.5 })
+  );
+  ramp.position.set(6.8, 4.4, -10.4);
+  ramp.rotation.x = 0.56;
+  scene.add(ramp);
+
+  // Corrimão luminoso da rampa
+  const rampGlow = new THREE.Mesh(
+    new THREE.BoxGeometry(0.12, 0.12, 14.5),
+    new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+  );
+  rampGlow.position.set(5.45, 5.1, -10.4);
+  rampGlow.rotation.x = 0.56;
+  scene.add(rampGlow);
+
+  // --- PÍER & TRANSATLÂNTICO "THE NORTH STAR" ---
+  const pierPos = new THREE.Vector3(56, 0, 0);
+  const pier = new THREE.Mesh(
+    new THREE.BoxGeometry(28, 0.8, 15),
+    new THREE.MeshStandardMaterial({ color: 0x33261d, roughness: 0.85 })
+  );
+  pier.position.set(54, 0.35, 0);
+  scene.add(pier);
+
+  const ship = new THREE.Group();
+  ship.position.set(70, 1.0, 0);
+  const hull = new THREE.Mesh(
+    new THREE.BoxGeometry(12, 5.8, 38),
+    new THREE.MeshStandardMaterial({ color: 0x101624, roughness: 0.45, metalness: 0.55 })
+  );
+  hull.position.y = 2.3;
+  const deck = new THREE.Mesh(
+    new THREE.BoxGeometry(9.8, 3.5, 29),
+    new THREE.MeshStandardMaterial({ color: 0xf5efe0, roughness: 0.55 })
+  );
+  deck.position.y = 6.6;
+  ship.add(hull, deck);
+
+  // Janelas acesas no transatlântico
+  const shipWinMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+  for (let wz = -12; wz <= 12; wz += 3) {
+    const sw = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.9), shipWinMat);
+    sw.position.set(-4.95, 6.8, wz);
+    sw.rotation.y = -Math.PI / 2;
+    ship.add(sw);
+  }
+
+  const shipSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 3.4),
+    new THREE.MeshBasicMaterial({ map: createNeonSignTexture('THE NORTH STAR', '#f8fafc', 'TRANSATLÂNTICO') })
+  );
+  shipSign.position.set(-6.1, 3.8, 0);
+  shipSign.rotation.y = -Math.PI / 2;
+  ship.add(shipSign);
+
+  [-8, 0, 8].forEach(fz => {
+    const funnel = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.15, 1.35, 5.5, 12),
+      new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.5 })
+    );
+    funnel.position.set(0, 10.4, fz);
+    ship.add(funnel);
+  });
+  scene.add(ship);
+
+  const smokeParticles = [];
+  const smokeGeo = new THREE.SphereGeometry(0.95, 8, 8);
+  const smokeMat = new THREE.MeshBasicMaterial({ color: 0x9ca3af, transparent: true, opacity: 0.32 });
+  for (let i = 0; i < 18; i++) {
+    const sm = new THREE.Mesh(smokeGeo, smokeMat);
+    sm.position.set(70 + (Math.random() - 0.5) * 1.5, 13.8 + Math.random() * 8, (i % 3 - 1) * 8);
+    scene.add(sm);
+    smokeParticles.push({ mesh: sm, speed: 0.04 + Math.random() * 0.03 });
+  }
+
+  // --- PARQUE DE DIVERSÕES COM RODA-GIGANTE ---
+  const parkPos = new THREE.Vector3(-50, 0, -2);
+  const ferrisGroup = new THREE.Group();
+  ferrisGroup.position.set(-50, 13, -2);
+  ferrisGroup.add(new THREE.Mesh(new THREE.TorusGeometry(9.8, 0.35, 10, 30), new THREE.MeshBasicMaterial({ color: 0x22d3ee })));
+  const spokeMat = new THREE.MeshBasicMaterial({ color: 0xe0bc56 });
+  for (let i = 0; i < 10; i++) {
+    const angle = (i / 10) * Math.PI * 2;
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.22, 19.6, 0.22), spokeMat);
+    spoke.rotation.z = angle;
+    ferrisGroup.add(spoke);
+    const gondola = new THREE.Mesh(
+      new THREE.BoxGeometry(1.4, 1.1, 1.1),
+      new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xf43f5e : 0xf59e0b })
+    );
+    gondola.position.set(Math.cos(angle) * 9.8, Math.sin(angle) * 9.8, 0);
+    ferrisGroup.add(gondola);
+  }
+  scene.add(ferrisGroup);
+
+  const ferrisBase = new THREE.Mesh(
+    new THREE.BoxGeometry(4.2, 13, 2.6),
+    new THREE.MeshStandardMaterial({ color: 0x262d3d })
+  );
+  ferrisBase.position.set(-50, 6.5, -2);
+  scene.add(ferrisBase);
+
+  // --- PROTAGONISTA ARTICULADO (NASCENDO NA AVENIDA PRINCIPAL) ---
+  const player = buildHumanoid({
+    coatColor: 0x283142,
+    pantsColor: 0x141821,
+    hatColor: 0x11131a,
+    hatBand: 0xe0bc56
+  });
+  // NASCIMENTO NA CALÇADA SUL DA AVENIDA PRINCIPAL OLHANDO PARA O NORTE (-Z)
+  player.position.set(0, 0, 12.5);
+  scene.add(player);
+
+  // Mãos e pistola ornamentada de época em 1ª pessoa
+  const fpRig = new THREE.Group();
+  const handMat = new THREE.MeshStandardMaterial({ color: 0xe7bc98, roughness: 0.6 });
+  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x283142, roughness: 0.75 });
+
+  const fpRightHand = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.1, 0.14), handMat);
+  fpRightHand.position.set(0.32, -0.31, -0.48);
+  const fpRightSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.12, 0.24), sleeveMat);
+  fpRightSleeve.position.set(0.35, -0.34, -0.32);
+
+  const fpLeftHand = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.09, 0.14), handMat);
+  fpLeftHand.position.set(-0.28, -0.34, -0.45);
+
+  const gunGroup = new THREE.Group();
+  const gunBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.065, 0.1, 0.34),
+    new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.88, roughness: 0.22 })
+  );
+  const gunGoldTrim = new THREE.Mesh(
+    new THREE.BoxGeometry(0.07, 0.03, 0.26),
+    new THREE.MeshStandardMaterial({ color: 0xe0bc56, metalness: 0.92, roughness: 0.18 })
+  );
+  gunGoldTrim.position.y = 0.035;
+  const gunBarrel = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.022, 0.022, 0.22, 8),
+    new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.92, roughness: 0.15 })
+  );
+  gunBarrel.rotation.x = Math.PI / 2;
+  gunBarrel.position.set(0, 0.03, -0.22);
+  gunGroup.add(gunBody, gunGoldTrim, gunBarrel);
+  gunGroup.position.set(0.32, -0.25, -0.58);
+
+  fpRig.add(fpRightHand, fpRightSleeve, fpLeftHand, gunGroup);
+  fpRig.visible = false;
+  camera.add(fpRig);
+  scene.add(camera);
+
+  // --- VEÍCULOS DE ÉPOCA + CONVERSÍVEL AZUL DIRIGÍVEL ---
+  function buildVintageCar(color, isConvertible, isTruck) {
+    const g = new THREE.Group();
+    const len = isTruck ? 5.8 : 4.5;
+    const h = isTruck ? 2.1 : 0.95;
+    const bodyMat = new THREE.MeshStandardMaterial({ color, metalness: 0.58, roughness: 0.28 });
+
+    // Carroceria + capô
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.05, h, len), bodyMat);
+    body.position.y = 0.68 + (isTruck ? 0.45 : 0);
+    g.add(body);
+
+    if (!isConvertible && !isTruck) {
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.88, 2.2), bodyMat);
+      cabin.position.set(0, 1.54, -0.2);
+      g.add(cabin);
+      // Janelas do carro
+      const win = new THREE.Mesh(
+        new THREE.BoxGeometry(1.82, 0.55, 1.8),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.8 })
+      );
+      win.position.set(0, 1.56, -0.2);
+      g.add(win);
+    }
+
+    // Interior do conversível azul (painel de madeira, volante e velocímetro)
+    if (isConvertible) {
+      const dash = new THREE.Mesh(
+        new THREE.BoxGeometry(1.72, 0.42, 0.45),
+        new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.35, metalness: 0.2 })
+      );
+      dash.position.set(0, 1.24, 0.78);
+
+      const windshieldFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(1.8, 0.08, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.9 })
+      );
+      windshieldFrame.position.set(0, 1.72, 0.95);
+
+      const wheelGroup = new THREE.Group();
+      wheelGroup.position.set(-0.42, 1.36, 0.52);
+      const wheelRim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.19, 0.028, 8, 16),
+        new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4 })
+      );
+      const wheelSpoke = new THREE.Mesh(
+        new THREE.BoxGeometry(0.36, 0.03, 0.03),
+        new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8 })
+      );
+      wheelGroup.add(wheelRim, wheelSpoke);
+
+      // Velocímetro funcional
+      const speedoBg = new THREE.Mesh(
+        new THREE.CircleGeometry(0.11, 14),
+        new THREE.MeshBasicMaterial({ color: 0x0b0f19 })
+      );
+      speedoBg.position.set(0.05, 1.32, 0.54);
+      speedoBg.rotation.y = Math.PI;
+
+      const needlePivot = new THREE.Group();
+      needlePivot.position.set(0.05, 1.32, 0.53);
+      const needle = new THREE.Mesh(
+        new THREE.BoxGeometry(0.015, 0.085, 0.01),
+        new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+      );
+      needle.position.y = 0.035;
+      needlePivot.add(needle);
+
+      g.add(dash, windshieldFrame, wheelGroup, speedoBg, needlePivot);
+      g.userData.wheelGroup = wheelGroup;
+      g.userData.needlePivot = needlePivot;
+    }
+
+    // Rodas
+    const wGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.3, 12);
+    wGeo.rotateZ(Math.PI / 2);
+    const wMat = new THREE.MeshStandardMaterial({ color: 0x0b0c10, roughness: 0.7 });
+    [[-1.04, 0.42, 1.42], [1.04, 0.42, 1.42], [-1.04, 0.42, -1.42], [1.04, 0.42, -1.42]].forEach(([wx, wy, wz]) => {
+      const wh = new THREE.Mesh(wGeo, wMat);
+      wh.position.set(wx, wy, wz);
+      g.add(wh);
+    });
+
+    // Faróis dianteiros + cones de luz no chão
+    const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+    const coneMat = new THREE.MeshBasicMaterial({
+      color: 0xfef3c7, transparent: true, opacity: 0.16,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    [-0.65, 0.65].forEach(hx => {
+      const hl = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), hlMat);
+      hl.position.set(hx, 0.82, len / 2 + 0.04);
+      g.add(hl);
+
+      const beam = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 6.2), coneMat);
+      beam.rotation.x = -Math.PI / 2;
+      beam.position.set(hx, 0.06, len / 2 + 3.2);
+      g.add(beam);
+    });
+
+    // Lanternas traseiras vermelhas
+    const tlMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
+    [-0.68, 0.68].forEach(tx => {
+      const tl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), tlMat);
+      tl.position.set(tx, 0.8, -len / 2 - 0.04);
+      g.add(tl);
+    });
+
+    return g;
+  }
+
+  // Conversível azul estacionado em frente ao HOTEL (visível logo ao nascer!)
+  const convertible = buildVintageCar(0x1d4ed8, true, false);
+  convertible.position.set(-16, 0, 9.2);
+  convertible.rotation.y = Math.PI / 2;
+  scene.add(convertible);
+
+  // 6 carros de época circulando pela avenida principal desde o segundo 0
+  const traffic = [
+    { mesh: buildVintageCar(0x1f2937, false, false), dir: 1,  z: -2.4, x: -24, speed: 0.16 },
+    { mesh: buildVintageCar(0x475569, false, false), dir: 1,  z: -2.4, x: 10,  speed: 0.15 },
+    { mesh: buildVintageCar(0x7c2d12, false, false), dir: 1,  z: -2.4, x: 38,  speed: 0.16 },
+    { mesh: buildVintageCar(0x3f2d21, false, true),  dir: -1, z: 3.2,  x: 24,  speed: 0.11 },
+    { mesh: buildVintageCar(0x1e3a5f, false, false), dir: -1, z: 3.2,  x: -8,  speed: 0.14 },
+    { mesh: buildVintageCar(0x312e81, false, false), dir: -1, z: 3.2,  x: -38, speed: 0.15 }
+  ];
+  traffic.forEach(t => {
+    t.mesh.position.set(t.x, 0, t.z);
+    t.mesh.rotation.y = t.dir === 1 ? Math.PI / 2 : -Math.PI / 2;
+    scene.add(t.mesh);
+  });
+
+  // --- BONDE ELÉTRICO ART DÉCO COM SINO AUTOMÁTICO ---
+  const tram = new THREE.Group();
+  const tramBody = new THREE.Mesh(
+    new THREE.BoxGeometry(2.6, 3.1, 10.2),
+    new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.45, metalness: 0.25 })
+  );
+  tramBody.position.y = 1.95;
+  const tramWin = new THREE.Mesh(
+    new THREE.BoxGeometry(2.66, 1.0, 8.8),
+    new THREE.MeshBasicMaterial({ color: 0xfef08a })
+  );
+  tramWin.position.y = 2.35;
+  const tramRoof = new THREE.Mesh(
+    new THREE.BoxGeometry(2.4, 0.42, 9.8),
+    new THREE.MeshStandardMaterial({ color: 0x1c1917 })
+  );
+  tramRoof.position.y = 3.65;
+  const pantograph = new THREE.Mesh(
+    new THREE.BoxGeometry(0.12, 1.6, 0.12),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85 })
+  );
+  pantograph.position.y = 4.6;
+  const tramHeadlight = new THREE.Mesh(
+    new THREE.SphereGeometry(0.24, 8, 8),
+    new THREE.MeshBasicMaterial({ color: 0xfffbeb })
+  );
+  tramHeadlight.position.set(0, 1.4, 5.15);
+  tram.add(tramBody, tramWin, tramRoof, pantograph, tramHeadlight);
+  tram.position.set(-14, 0, -6.1);
+  tram.rotation.y = Math.PI / 2;
+  scene.add(tram);
+  let lastTramBellTime = 0;
+
+  // --- PEDESTRES ARTICULADOS DE ÉPOCA (COM GUARDA-CHUVA E ABRIGO SOB MARQUISES) ---
+  const peds = [];
+  const pedPalette = [0x334155, 0x4b3b2f, 0x3f2e3e, 0x1e3a5f, 0x7f1d1d, 0x2c3e50];
+  for (let i = 0; i < 12; i++) {
+    const isFemale = i % 3 === 0;
+    const pg = buildHumanoid({
+      coatColor: pedPalette[i % pedPalette.length],
+      isDress: isFemale,
+      hatType: isFemale ? 'cloche' : 'fedora',
+      hatColor: i % 2 === 0 ? 0x111827 : 0x3b2a1a,
+      umbrella: i % 2 === 0,
+      umbrellaColor: i % 4 === 0 ? 0x9f1239 : 0x0f172a
+    });
+    const baseZ = i % 2 === 0 ? -12.4 : 12.4;
+    pg.position.set((i - 6) * 7.5, 0, baseZ);
+    scene.add(pg);
+    peds.push({
+      mesh: pg,
+      dir: i % 2 === 0 ? 1 : -1,
+      baseZ,
+      speed: 0.048 + Math.random() * 0.025
+    });
+  }
+
+  // --- CHUVA VISÍVEL EM THREE.LINESEGMENTS + RESPINGOS NO CHÃO ---
+  const rainCount = isTouch ? 480 : 950;
+  const rainPos = new Float32Array(rainCount * 6);
+  for (let i = 0; i < rainCount; i++) {
+    const rx = (Math.random() - 0.5) * 60;
+    const ry = Math.random() * 28;
+    const rz = (Math.random() - 0.5) * 60;
+    rainPos[i * 6] = rx;     rainPos[i * 6 + 1] = ry;       rainPos[i * 6 + 2] = rz;
+    rainPos[i * 6 + 3] = rx; rainPos[i * 6 + 4] = ry - 1.2; rainPos[i * 6 + 5] = rz;
+  }
+  const rainGeo = new THREE.BufferGeometry();
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+  const rainMat = new THREE.LineBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.45 });
+  const rainLines = new THREE.LineSegments(rainGeo, rainMat);
+  scene.add(rainLines);
+
+  // Respingos animados no chão molhado
+  const splashes = [];
+  const splashGeo = new THREE.RingGeometry(0.08, 0.14, 10);
+  splashGeo.rotateX(-Math.PI / 2);
+  for (let i = 0; i < (isTouch ? 18 : 34); i++) {
+    const sm = new THREE.Mesh(
+      splashGeo,
+      new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.5, side: THREE.DoubleSide })
+    );
+    sm.position.set((Math.random() - 0.5) * 34, 0.04, (Math.random() - 0.5) * 34);
+    scene.add(sm);
+    splashes.push({ mesh: sm, age: Math.random() });
+  }
+
+  // --- PARTÍCULAS DE ESTILHAÇOS DE VIDRO ---
+  const shards = [];
+  const shardGeo = new THREE.OctahedronGeometry(0.16, 0);
+  const shardMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd });
+  function spawnGlassShards(pos) {
+    for (let i = 0; i < 18; i++) {
+      const s = new THREE.Mesh(shardGeo, shardMat);
+      s.position.copy(pos);
+      scene.add(s);
+      shards.push({
+        mesh: s,
+        vel: new THREE.Vector3((Math.random() - 0.5) * 0.28, 0.12 + Math.random() * 0.22, (Math.random() - 0.5) * 0.28),
+        life: 55
+      });
+    }
+  }
+
+  // --- ESTADO DO JOGO ---
+  let started = false;
+  let missionDone = false;
+  let missionCinematicTimer = 0;
+  let inCar = false;
+  let carSpeed = 0;
+  let carSteer = 0;
+  let camMode = 0; // 0 = 3ª pessoa, 1 = 1ª pessoa, 2 = Cinematográfica
+  let yaw = 0;     // 0 = olhando para o Norte (-Z) de frente para os neons!
+  let pitch = -0.06;
+  let brokenCount = 0;
+  let mapOpen = false;
+  let gameMinutes = 22 * 60 + 15; // 22:15
+  let rainIntensity = 1.0;
+  let nextLightning = 12;
+
+  const keys = {};
+  const joy = { x: 0, y: 0 };
+
+  function updateHudStatus() {
+    const camNames = ['3ª Pessoa', '1ª Pessoa', 'Cinematográfica'];
+    hudStatus.textContent = 'Câmera: ' + camNames[camMode] + ' • ' + (inCar ? 'Conversível Azul' : 'A pé') + ' • Vitrines: ' + brokenCount;
+    crosshair.style.display = (camMode === 1 && !inCar) ? 'block' : 'none';
+    fpRig.visible = (camMode === 1 && !inCar);
+    player.visible = !(camMode === 1 && !inCar) && !inCar;
+  }
+
+  function toggleCamera() {
+    camMode = (camMode + 1) % 3;
+    updateHudStatus();
+  }
+
+  function toggleMap() {
+    mapOpen = !mapOpen;
+    fullMapOverlay.style.display = mapOpen ? 'flex' : 'none';
+    if (mapOpen) {
+      document.exitPointerLock?.();
+      drawMap(fmctx, 440, true);
+    }
+  }
+
+  function toggleCar() {
+    if (inCar) {
+      inCar = false;
+      carSpeed = 0;
+      player.position.copy(convertible.position).add(new THREE.Vector3(0, 0, 2.3));
+      if (engineGain) engineGain.gain.value = 0;
+      updateHudStatus();
+      return;
+    }
+    if (player.position.distanceTo(convertible.position) < 4.8) {
+      inCar = true;
+      updateHudStatus();
+    }
+  }
+
+  function breakWindow(win, hitPoint) {
+    if (win.userData.broken) return;
+    win.userData.broken = true;
+    win.visible = false;
+    brokenCount++;
+    spawnGlassShards(hitPoint || win.position);
+    sfxGlassBreak();
+    updateHudStatus();
+  }
+
+  function fireShot() {
+    if (!started || inCar || mapOpen) return;
+    sfxGunshot();
+    if (fpRig.visible) {
+      gunGroup.position.z = -0.47;
+      setTimeout(() => { gunGroup.position.z = -0.58; }, 75);
+    }
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(0, 0), camera);
+    const hits = ray.intersectObjects(shopWindows.filter(w => !w.userData.broken));
+    if (hits.length > 0 && hits[0].distance < 38) {
+      breakWindow(hits[0].object, hits[0].point);
+    }
+  }
+
+  function toggleAudio() {
+    audioEnabled = !audioEnabled;
+    if (masterGain) masterGain.gain.value = audioEnabled ? 1.0 : 0.0;
+    document.getElementById('btn-audio').textContent = 'Som: ' + (audioEnabled ? 'ON' : 'OFF');
+  }
+
+  // --- EVENTOS DE ENTRADA ---
+  window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (!started) return;
+    if (e.code === 'KeyM' || e.code === 'Tab') { e.preventDefault(); toggleMap(); return; }
+    if (mapOpen) return;
+    if (e.code === 'KeyC') toggleCamera();
+    if (e.code === 'KeyE') toggleCar();
+    if (e.code === 'Space') { e.preventDefault(); fireShot(); }
+    if (e.code === 'KeyR') sfxTramBell();
+    if (e.code === 'KeyN') toggleAudio();
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  canvas.addEventListener('click', () => {
+    if (!started || mapOpen) return;
+    if (!isTouch && document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
+    else fireShot();
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!started || mapOpen || document.pointerLockElement !== canvas) return;
+    yaw -= e.movementX * 0.0026;
+    pitch = Math.max(-0.55, Math.min(0.45, pitch - e.movementY * 0.0022));
+  });
+
+  document.getElementById('btn-start').onclick = () => {
+    initAudio();
+    started = true;
+    startScreen.style.display = 'none';
+    hud.style.display = 'block';
+    if (isTouch) mobileControls.style.display = 'block';
+    updateHudStatus();
+  };
+  document.getElementById('btn-cam').onclick = toggleCamera;
+  document.getElementById('btn-map').onclick = toggleMap;
+  minimap.onclick = toggleMap;
+  document.getElementById('btn-close-map').onclick = toggleMap;
+  document.getElementById('btn-audio').onclick = toggleAudio;
+  document.getElementById('btn-bell').onclick = sfxTramBell;
+  document.getElementById('btn-continue').onclick = () => {
+    completeScreen.style.display = 'none';
+    missionCinematicTimer = 0;
+  };
+
+  if (isTouch) {
+    const joyZone = document.getElementById('joy-zone');
+    const joyKnob = document.getElementById('joy-knob');
+    joyZone.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      const rect = joyZone.getBoundingClientRect();
+      const t = e.touches[0];
+      const dx = Math.max(-36, Math.min(36, t.clientX - (rect.left + rect.width / 2)));
+      const dy = Math.max(-36, Math.min(36, t.clientY - (rect.top + rect.height / 2)));
+      joy.x = dx / 36; joy.y = dy / 36;
+      joyKnob.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+    }, { passive: false });
+    joyZone.addEventListener('touchend', () => {
+      joy.x = 0; joy.y = 0; joyKnob.style.transform = 'translate(0,0)';
+    });
+    document.getElementById('t-fire').onclick = fireShot;
+    document.getElementById('t-use').onclick = toggleCar;
+    document.getElementById('t-cam').onclick = toggleCamera;
+    document.getElementById('t-map').onclick = toggleMap;
+  }
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // --- MINIMAPA E MAPA EXPANDIDO ---
+  function drawMap(ctx, size, showLabels) {
+    ctx.fillStyle = '#070b14';
+    ctx.fillRect(0, 0, size, size);
+    const scale = size / 145;
+    const toMap = (x, z) => [size / 2 + x * scale, size / 2 + z * scale];
+
+    // Avenida principal
+    ctx.fillStyle = '#151c2c';
+    ctx.fillRect(0, size / 2 - 12 * scale, size, 24 * scale);
+
+    // Quarteirões
+    ctx.fillStyle = '#252f44';
+    blockDefs.forEach(b => {
+      const [mx, mz] = toMap(b.x - b.w / 2, b.z - b.d / 2);
+      ctx.fillRect(mx, mz, b.w * scale, b.d * scale);
+    });
+
+    const points = [
+      { x: -28, z: 22,  col: '#3b82f6', label: 'HOTEL' },
+      { x: 0,   z: 22,  col: '#10b981', label: 'CAFÉ' },
+      { x: 28,  z: 22,  col: '#f43f5e', label: 'SALÃO' },
+      { x: 28,  z: -22, col: '#10b981', label: 'CASSINO' },
+      { x: 0,   z: -11, col: '#f59e0b', label: 'SAX' },
+      { x: 60,  z: 0,   col: '#94a3b8', label: 'PÍER' },
+      { x: -50, z: -2,  col: '#22d3ee', label: 'PARQUE' }
+    ];
+
+    points.forEach(p => {
+      const [px, pz] = toMap(p.x, p.z);
+      ctx.fillStyle = p.col;
+      ctx.beginPath();
+      ctx.arc(px, pz, showLabels ? 6 : 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      if (showLabels) {
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 11px Trebuchet MS';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.label, px, pz - 10);
+      }
+    });
+
+    // Jogador
+    const activePos = inCar ? convertible.position : player.position;
+    const [ux, uz] = toMap(activePos.x, activePos.z);
+    ctx.fillStyle = '#fff6dc';
+    ctx.beginPath();
+    ctx.arc(ux, uz, showLabels ? 6.5 : 3.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function updateLocationName(pos) {
+    if (pos.x > 40) hudLocation.textContent = 'Píer — THE NORTH STAR';
+    else if (pos.x < -38) hudLocation.textContent = 'Parque de Diversões';
+    else if (pos.distanceTo(ballroomPos) < 11) hudLocation.textContent = 'Salão de Baile — Dancing Opal Room';
+    else if (pos.y > 5.5) hudLocation.textContent = 'Sacada do Saxofonista';
+    else hudLocation.textContent = 'Avenida Principal';
+  }
+
+  // --- LOOP PRINCIPAL ---
+  let lastTime = performance.now();
+  let cineAngle = 0;
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    // Relógio noturno avançando suavemente
+    if (started) {
+      gameMinutes += dt * 0.6;
+      const hh = Math.floor(gameMinutes / 60) % 24;
+      const mm = Math.floor(gameMinutes % 60);
+      hudClock.textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+    }
+
+    // Intensidade variável da chuva + relâmpagos ocasionais
+    rainIntensity = 0.75 + 0.45 * Math.sin(now * 0.00022);
+    rainMat.opacity = 0.34 + rainIntensity * 0.22;
+    if (rainGain && audioEnabled) rainGain.gain.value = 0.045 + rainIntensity * 0.035;
+
+    nextLightning -= dt;
+    if (nextLightning <= 0) {
+      nextLightning = 16 + Math.random() * 18;
+      lightningLight.intensity = 4.2;
+      if (started) sfxThunder();
+    }
+    if (lightningLight.intensity > 0) lightningLight.intensity = Math.max(0, lightningLight.intensity - dt * 14);
+
+    // Cintilação suave dos reflexos de neon no asfalto
+    neonReflectionStrips.forEach(s => {
+      s.mesh.material.opacity = s.baseOpacity + Math.sin(now * 0.004 + s.phase) * 0.05;
+    });
+
+    // Animações do mundo
+    waltzGroup.rotation.y += dt * 0.9;
+    ferrisGroup.rotation.z += dt * 0.35;
+    saxMan.rotation.y = Math.sin(now * 0.0018) * 0.22;
+
+    // Bonde elétrico + sino automático ao se aproximar do jogador
+    tram.position.x += dt * 9.2;
+    if (tram.position.x > 52) tram.position.x = -52;
+    const activePos = inCar ? convertible.position : player.position;
+    if (started && tram.position.distanceTo(activePos) < 16 && now - lastTramBellTime > 6500) {
+      lastTramBellTime = now;
+      sfxTramBell();
+    }
+
+    // Trânsito de época circulando
+    traffic.forEach(t => {
+      t.mesh.position.x += t.dir * t.speed * 60 * dt;
+      if (t.dir === 1 && t.mesh.position.x > 52) t.mesh.position.x = -52;
+      if (t.dir === -1 && t.mesh.position.x < -52) t.mesh.position.x = 52;
+    });
+
+    // Pedestres articulados (se abrigam sob marquises quando a chuva aperta)
+    const heavyRain = rainIntensity > 1.05;
+    peds.forEach(p => {
+      const targetZ = heavyRain ? (p.baseZ > 0 ? 13.6 : -13.6) : p.baseZ;
+      p.mesh.position.z += (targetZ - p.mesh.position.z) * dt * 2.2;
+      const moveSpd = heavyRain ? p.speed * 1.45 : p.speed;
+      p.mesh.position.x += p.dir * moveSpd * 60 * dt;
+      p.mesh.rotation.y = p.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      if (p.mesh.position.x > 40) p.dir = -1;
+      if (p.mesh.position.x < -40) p.dir = 1;
+      animateHumanoid(p.mesh, moveSpd, dt);
+    });
+
+    // Chuva acompanhando o jogador/câmera o tempo todo
+    const cx = activePos.x;
+    const cz = activePos.z;
+    const rp = rainGeo.attributes.position.array;
+    const fallStep = (26 + rainIntensity * 12) * dt;
+    for (let i = 0; i < rainCount; i++) {
+      let x = rp[i * 6];
+      let y = rp[i * 6 + 1] - fallStep;
+      let z = rp[i * 6 + 2];
+      if (y < 0 || Math.abs(x - cx) > 32 || Math.abs(z - cz) > 32) {
+        x = cx + (Math.random() - 0.5) * 58;
+        y = 20 + Math.random() * 10;
+        z = cz + (Math.random() - 0.5) * 58;
+      }
+      rp[i * 6] = x;     rp[i * 6 + 1] = y;        rp[i * 6 + 2] = z;
+      rp[i * 6 + 3] = x; rp[i * 6 + 4] = y - 1.25; rp[i * 6 + 5] = z;
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+
+    // Respingos no chão molhado
+    splashes.forEach(sp => {
+      sp.age += dt * 2.4;
+      if (sp.age >= 1) {
+        sp.age = 0;
+        sp.mesh.position.set(cx + (Math.random() - 0.5) * 32, 0.04, cz + (Math.random() - 0.5) * 32);
+      }
+      const sc = 0.5 + sp.age * 1.8;
+      sp.mesh.scale.set(sc, sc, sc);
+      sp.mesh.material.opacity = (1 - sp.age) * 0.48;
+    });
+
+    // Fumaça dos bueiros e do transatlântico
+    steamParticles.forEach(sp => {
+      sp.mesh.position.y += sp.speed * 60 * dt;
+      if (sp.mesh.position.y > 4.2) {
+        sp.mesh.position.set(sp.baseX + (Math.random() - 0.5) * 0.5, 0.25, sp.baseZ + (Math.random() - 0.5) * 0.5);
+      }
+    });
+    smokeParticles.forEach(sp => {
+      sp.mesh.position.y += sp.speed * 60 * dt;
+      sp.mesh.position.x -= 0.015 * 60 * dt;
+      if (sp.mesh.position.y > 24) sp.mesh.position.y = 13.8;
+    });
+
+    // Estilhaços de vidro
+    for (let i = shards.length - 1; i >= 0; i--) {
+      const s = shards[i];
+      s.vel.y -= 0.012;
+      s.mesh.position.add(s.vel);
+      s.mesh.rotation.x += 0.16;
+      s.life--;
+      if (s.life <= 0) { scene.remove(s.mesh); shards.splice(i, 1); }
+    }
+
+    // --- MOVIMENTAÇÃO DO JOGADOR E DO CONVERSÍVEL AZUL ---
+    if (started && !mapOpen && missionCinematicTimer <= 0) {
+      const fwd = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - joy.y;
+      const side = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) + joy.x;
+      const sprint = (keys['ShiftLeft'] || keys['ShiftRight']) ? 1.6 : 1.0;
+
+      if (inCar) {
+        // Física simples de aceleração, freio, ré e curvas
+        if (fwd > 0.05) carSpeed = Math.min(0.44, carSpeed + dt * 0.45);
+        else if (fwd < -0.05) carSpeed = Math.max(-0.22, carSpeed - dt * 0.48);
+        else carSpeed *= Math.pow(0.08, dt);
+
+        carSteer += (side - carSteer) * Math.min(1, dt * 8);
+        if (Math.abs(carSpeed) > 0.01) {
+          convertible.rotation.y -= carSteer * 0.036 * (carSpeed >= 0 ? 1 : -1) * 60 * dt;
+        }
+        convertible.position.x += Math.sin(convertible.rotation.y) * carSpeed * 60 * dt;
+        convertible.position.z += Math.cos(convertible.rotation.y) * carSpeed * 60 * dt;
+        player.position.copy(convertible.position);
+
+        // Volante giratório e velocímetro funcional
+        if (convertible.userData.wheelGroup) {
+          convertible.userData.wheelGroup.rotation.z = carSteer * 0.85;
+        }
+        if (convertible.userData.needlePivot) {
+          convertible.userData.needlePivot.rotation.z = 1.2 - (Math.abs(carSpeed) / 0.44) * 2.4;
+        }
+
+        // Áudio do motor
+        if (engineOsc && engineGain && audioEnabled) {
+          engineOsc.frequency.value = 52 + Math.abs(carSpeed) * 190;
+          engineGain.gain.value = 0.035 + Math.abs(carSpeed) * 0.06;
+        }
+
+        // Colisão do carro quebra vitrines!
+        shopWindows.forEach(w => {
+          if (!w.userData.broken && convertible.position.distanceTo(w.position) < 3.6) {
+            breakWindow(w, w.position);
+          }
+        });
+
+        promptBanner.style.display = 'block';
+        promptBanner.textContent = 'Pressione E para sair • C para câmera interna do painel';
+      } else {
+        const moveSpeed = 0.17 * sprint;
+        const mag = Math.min(1, Math.hypot(fwd, side));
+        const dx = (-Math.sin(yaw) * fwd + Math.cos(yaw) * side) * moveSpeed * 60 * dt;
+        const dz = (-Math.cos(yaw) * fwd - Math.sin(yaw) * side) * moveSpeed * 60 * dt;
+
+        player.position.x += dx;
+        player.position.z += dz;
+        player.rotation.y = yaw + Math.PI;
+        animateHumanoid(player, mag * moveSpeed, dt);
+
+        if (mag > 0.1 && now - lastStepTime > (sprint > 1.2 ? 260 : 400)) {
+          lastStepTime = now;
+          sfxStep();
+        }
+
+        // Subida na rampa para a sacada do saxofonista
+        if (player.position.x > 4.6 && player.position.x < 9.0 && player.position.z < -3.5 && player.position.z > -16.5) {
+          const t = Math.max(0, Math.min(1, (-3.5 - player.position.z) / 11.5));
+          player.position.y = t * 8.6;
+        } else if (player.position.x > -4.2 && player.position.x < 5.6 && player.position.z < -9.2 && player.position.z > -13.8 && player.position.y > 5.5) {
+          player.position.y = 8.6;
+        } else {
+          player.position.y = Math.max(0, player.position.y - 16 * dt);
+        }
+
+        if (player.position.distanceTo(convertible.position) < 4.8) {
+          promptBanner.style.display = 'block';
+          promptBanner.textContent = 'Pressione E para dirigir o Conversível Azul';
+        } else {
+          promptBanner.style.display = 'none';
+        }
+      }
+
+      updateLocationName(activePos);
+
+      // Conclusão da Missão Inicial: Encontre o Saxofonista
+      if (!missionDone && player.position.distanceTo(saxPos) < 4.8) {
+        missionDone = true;
+        missionCinematicTimer = 3.2;
+        missionText.textContent = 'Missão Concluída — Exploração Livre';
+        document.exitPointerLock?.();
+        setTimeout(() => {
+          completeScreen.style.display = 'flex';
+          document.getElementById('complete-stats').innerHTML =
+            'Você alcançou a sacada iluminada e ouviu o saxofone ecoar sobre Cidade Noir.<br/>Vitrines quebradas: <strong>' + brokenCount + '</strong>. A cidade e o conversível azul estão liberados!';
+        }, 2200);
+      }
+    }
+
+    // --- CÂMERAS ---
+    const target = inCar ? convertible.position : player.position;
+    if (missionCinematicTimer > 0) {
+      // Tomada panorâmica da cidade do alto da sacada
+      missionCinematicTimer -= dt;
+      camera.position.set(saxPos.x + 2.5, saxPos.y + 3.2, saxPos.z - 1.5);
+      camera.lookAt(0, 2.5, 16);
+    } else if (camMode === 0) {
+      // 3ª Pessoa
+      const dist = inCar ? 8.2 : 6.0;
+      const hOff = inCar ? 3.2 : 2.7;
+      const ang = inCar ? convertible.rotation.y + Math.PI : yaw;
+      camera.position.set(target.x + Math.sin(ang) * dist, target.y + hOff, target.z + Math.cos(ang) * dist);
+      camera.lookAt(target.x, target.y + 1.55, target.z);
+    } else if (camMode === 1) {
+      // 1ª Pessoa (a pé com pistola ornamentada OU dentro do conversível olhando o painel/volante)
+      if (inCar) {
+        const forwardX = Math.sin(convertible.rotation.y);
+        const forwardZ = Math.cos(convertible.rotation.y);
+        const rightX = Math.cos(convertible.rotation.y);
+        const rightZ = -Math.sin(convertible.rotation.y);
+        camera.position.set(
+          convertible.position.x - rightX * 0.42 - forwardX * 0.15,
+          convertible.position.y + 1.62,
+          convertible.position.z - rightZ * 0.42 - forwardZ * 0.15
+        );
+        camera.lookAt(
+          camera.position.x + forwardX * 14,
+          camera.position.y - 0.35,
+          camera.position.z + forwardZ * 14
+        );
+      } else {
+        camera.position.set(target.x, target.y + 1.82, target.z);
+        camera.lookAt(
+          camera.position.x - Math.sin(yaw) * 12,
+          camera.position.y + pitch * 8,
+          camera.position.z - Math.cos(yaw) * 12
+        );
+      }
+    } else {
+      // Câmera Cinematográfica lenta orbitando a cidade
+      cineAngle += dt * 0.22;
+      camera.position.set(
+        target.x + Math.sin(cineAngle) * 26,
+        target.y + 14 + Math.sin(cineAngle * 1.5) * 3,
+        target.z + Math.cos(cineAngle) * 26
+      );
+      camera.lookAt(target.x, target.y + 2.5, target.z);
+    }
+
+    if (started) drawMap(mctx, 128, false);
+    renderer.render(scene, camera);
+  }
+
+  window.onload = function () {
+    requestAnimationFrame(animate);
+  };
+})();
+</script>
+</body>
+</html>
